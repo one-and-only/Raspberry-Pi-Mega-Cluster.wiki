@@ -1,3 +1,5 @@
+![Raspberry Pi Logo](https://github.com/Antonios-P/Raspberry-Pi-Mega-Cluster/raw/master/resources/README/pi-logo.png)
+
 Let's assume that the destination for the backups will be the backup server that we had defined in the Backup Server page in the code portion of this repo. Let's also assume that this computer will have a hostname of ```backup-server``` and an IP Address of ```192.168.1.2```. This is all in theory and your IP and hostname will most likely be different that what is outlined in this tutorial. This page will show you how to setup Samba file sharing on the backup server and teach you how to backup to the given Samba share.
 
 <h2 align="center">Setting up Samba</h2>
