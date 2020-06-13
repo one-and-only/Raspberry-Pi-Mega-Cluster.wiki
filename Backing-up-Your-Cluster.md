@@ -29,43 +29,266 @@ Note that there is no security here. Anyone on your LAN can access your files. B
 
 <h1 align="center">Backing up Your Cluster</h1>
 
-There are a few ways you could achieve this. In my opinion, the easiest and most convenient way is to use ```rsync```. ***The basic syntax of rsync is as follows:***
+There are a few ways you could achieve this. In my opinion, the easiest and most convenient way is to use ```dd```. ***The basic syntax of ```dd``` is as follows:***
 
 ```
-rsync options source destination
+dd [OPERAND]... or dd OPTION
 ```
 ---
 
-***Some common options used with rsync commands:***
+***All command line options associated with ```dd```:***
+```
+      bs=BYTES
+              read and write up to BYTES bytes at a time (default: 512);
+              overrides ibs and obs
 
-* -v : verbose
-* -r : copies data recursively (but don’t preserve timestamps and permission while transferring data
-* -a : archive mode, archive mode allows copying files recursively and it also preserves symbolic links, file permissions, user & group ownerships and timestamps
-* -z : compress file data
-* -h : human-readable, output numbers in a human-readable format
+       cbs=BYTES
+              convert BYTES bytes at a time
 
+       conv=CONVS
+              convert the file as per the comma separated symbol list
+
+       count=N
+              copy only N input blocks
+
+       ibs=BYTES
+              read up to BYTES bytes at a time (default: 512)
+
+       if=FILE
+              read from FILE instead of stdin
+
+       iflag=FLAGS
+              read as per the comma separated symbol list
+
+       obs=BYTES
+              write BYTES bytes at a time (default: 512)
+
+       of=FILE
+              write to FILE instead of stdout
+
+       oflag=FLAGS
+              write as per the comma separated symbol list
+
+       seek=N skip N obs-sized blocks at start of output
+
+       skip=N skip N ibs-sized blocks at start of input
+
+       status=LEVEL
+              The LEVEL of information to print to stderr; 'none' suppresses
+              everything but error messages, 'noxfer' suppresses the final
+              transfer statistics, 'progress' shows periodic transfer
+              statistics
+
+       N and BYTES may be followed by the following multiplicative suffixes:
+       c=1, w=2, b=512, kB=1000, K=1024, MB=1000*1000, M=1024*1024, xM=M,
+       GB=1000*1000*1000, G=1024*1024*1024, and so on for T, P, E, Z, Y.
+       Binary prefixes can be used, too: KiB=K, MiB=M, and so on.
+
+       Each CONV symbol may be:
+
+       ascii  from EBCDIC to ASCII
+
+       ebcdic from ASCII to EBCDIC
+
+       ibm    from ASCII to alternate EBCDIC
+
+       block  pad newline-terminated records with spaces to cbs-size
+
+       unblock
+              replace trailing spaces in cbs-size records with newline
+
+       lcase  change upper case to lower case
+
+       ucase  change lower case to upper case
+
+       sparse try to seek rather than write all-NUL output blocks
+
+       swab   swap every pair of input bytes
+
+       sync   pad every input block with NULs to ibs-size; when used with
+              block or unblock, pad with spaces rather than NULs
+
+       excl   fail if the output file already exists
+
+       nocreat
+              do not create the output file
+
+       notrunc
+              do not truncate the output file
+
+       noerror
+              continue after read errors
+
+       fdatasync
+              physically write output file data before finishing
+
+       fsync  likewise, but also write metadata
+
+       Each FLAG symbol may be:
+
+       append append mode (makes sense only for output; conv=notrunc
+              suggested)
+
+       direct use direct I/O for data
+
+       directory
+              fail unless a directory
+
+       dsync  use synchronized I/O for data
+
+       sync   likewise, but also for metadata
+
+       fullblock
+              accumulate full blocks of input (iflag only)
+
+       nonblock
+              use non-blocking I/O
+
+       noatime
+              do not update access time
+
+       nocache
+              Request to drop cache.  See also oflag=sync
+
+       noctty do not assign controlling terminal from file
+
+       nofollow
+              do not follow symlinks
+
+       count_bytes
+              treat 'count=N' as a byte count (iflag only)
+
+       skip_bytes
+              treat 'skip=N' as a byte count (iflag only)
+
+       seek_bytes
+              treat 'seek=N' as a byte count (oflag only)
+
+       Sending a USR1 signal to a running 'dd' process makes it print I/O
+       statistics to standard error and then resume copying.
+
+       Options are:
+
+       --help display this help and exit
+
+       --version
+              output version information and exit
+```
 ---
 
-***Install*** ```rsync``` ***in your Linux machine:***
+***Install*** ```dd``` ***in your Linux machine:***
 
-```
-# yum install rsync (On Red Hat based systems)
-# apt-get install rsync (On Debian based systems)
-% brew install rsync (On Mac OS X based systems)
-```
-
+Just kidding! This should be preinstalled with most, if not all, linux distributions.
 ---
 
-***Initiating File Transfer with*** ```rsync```
+***Initiating File Transfer with*** ```dd```:
 
 For this, we will assume that the user on the Compute Modules will be ```ubuntu```, the Samba share that we set up above will be used, and the IP address ranges of the Compute Modules will be ```192.168.1.2```-```192.168.15.208```(That is a range of 4032 compute modules).
 
-***Using the below commands, we can complete our task of backing up the Compute Modules automatically with just one command:***
+***Using the below commands, we can complete our task of backing up the Compute Modules automatically with just one file called ```backup.sh```:***
 
 ```
-rsync -ahv --bwlimit=18750 --progress ubuntu@192.168.1.2:192.168.15.208 \\backup-server\backup
+#!/bin/bash
+
+number=1
+ipp=1
+ips=2
+########retrieve the data from each compute module##########################################################################################################
+while ((number<=4032))
+do
+  if ((number>=4000))
+  then
+    ssh ubuntu@192.168."${ipp}"."${ips}" "sudo dd if=/dev/mmcblk0" | dd of=dd/"${number}".img status=progress &\
+  
+    ((number=number+1))
+    ((ips=ips+1))
+  
+    echo starting data transer for worker-"${number}"
+    ssh ubuntu@192.168."${ipp}"."${ips}" "sudo dd if=/dev/mmcblk0" | dd of=dd/"${number}".img status=progress &
+  
+    ((number=number+1))
+    ((ips=ips+1))
+  else
+    echo starting data transer for worker-"${number}"
+    ssh ubuntu@192.168."${ipp}"."${ips}" "sudo dd if=/dev/mmcblk0" | dd of=dd/"${number}".img status=progress &\
+  
+    ((number=number+1))
+    ((ips=ips+1))
+  
+    echo starting data transer for worker-"${number}"
+    ssh ubuntu@192.168."${ipp}"."${ips}" "sudo dd if=/dev/mmcblk0" | dd of=dd/"${number}".img status=progress &
+  
+    ((number=number+1))
+    ((ips=ips+1))
+  
+    echo starting data transer for worker-"${number}"
+    ssh ubuntu@192.168."${ipp}"."${ips}" "sudo dd if=/dev/mmcblk0" | dd of=dd/"${number}".img status=progress &
+  
+    ((number=number+1))
+    ((ips=ips+1))
+  
+    echo starting data transer for worker-"${number}"
+    ssh ubuntu@192.168."${ipp}"."${ips}" "sudo dd if=/dev/mmcblk0" | dd of=dd/"${number}".img status=progress &
+
+    ((number=number+1))
+    ((ips=ips+1))
+  
+    echo starting data transer for worker-"${number}"
+    ssh ubuntu@192.168."${ipp}"."${ips}" "sudo dd if=/dev/mmcblk0" | dd of=dd/"${number}".img status=progress &
+  
+    wait
+    echo finished data transfer for workers 1-"${number}"
+  fi
+  
+  ((ips=ips+1))
+
+  if ((ips==256)); then
+    ((ipp=ipp+1))
+    ips=0
+  fi
+  ((number=number+1))
+done
+##########################################################################################################################################################
+
+number=1
+cd dd || exit
+
+######Shrink the image################################################################################################################
+while ((number<=4032))
+do
+    LOOPDEVICE=$(sudo losetup -f) #stores a free loop device to use
+    sudo losetup "${LOOPDEVICE}" "${number}".img #creates the loop device
+    sudo partprobe "${LOOPDEVICE}" #enable accessing of partitions inside the loop
+    sudo e2fsck -f "${LOOPDEVICE}"p2 #note to self: this may not be necessary after the error fix.
+    sudo resize2fs -M -p "${LOOPDEVICE}"p2
+    BLOCKCOUNT=$(sudo tune2fs -l "${LOOPDEVICE}"p2 | sed -n 's/.*Block count://p')
+    BLOCKSIZE=$(sudo tune2fs -l "${LOOPDEVICE}"p2 | sed -n 's/.*Block size://p')
+    ((totalsize=BLOCKCOUNT*BLOCKSIZE))
+    sudo parted "${LOOPDEVICE}" resizepart 2 "${totalsize}"B
+    size1=$(sudo blockdev --getsize64 "${LOOPDEVICE}"p1) #queries and stores the size of the first partition for use in truncating
+    size2=$(sudo blockdev --getsize64 "${LOOPDEVICE}"p2) #queries and stores the size of the second partition for use in truncating
+    ((size=size1+size2))
+    sudo losetup -d "${LOOPDEVICE}" #removes the loop. no longer needed.
+    truncate --size="${size}" "${number}".img #shaves the img file to its bare minimum
+    echo Finished resizing disk image for worker-"${number}"
+    
+    ((number=number+1))
+done
+#######################################################################################################################################
+
+number=1
+cd ~/Desktop/ || exit
+######Compress the image###################################################################
+while ((number<=4032))
+do
+  echo compressing the image of worker-"${number}" with gzip and compression level 9
+  NOW=$(date +"%m-%d-%Y")
+  xz -0cv --threads=0 dd/"${number}".img > ~/Desktop/Compressed/"${number}"_"${NOW}".img.xz 
+  echo Compressed image file for worker-"${number}"
+  ((number=number+1))
+done
+###########################################################################################
+echo Backup has completed successfully. You can find the compressed image files at ~/Desktop/Compressed.
 ```
 
-the ```-ahvz``` part of the command tells ```rsync``` to do the transfer in archive mode which preserves the file tree and all permissions (```a```), have it be in a human-readable format (```h```), and enable verbose mode (```v```). ```--progress``` shows the progress of the file transfer, as the name implies. The IP ranges in the command point to the source files and the second network location separated by a space after the IP ranges points to the destination. In order for the network to not be mostly unresponsive due to network traffic, ```--bwlimit=18750``` was used to limit the bandwidth to 150 Mbps, which is around 15% of the network capacity. Change this to suit your needs. NOTE that the ```bwlimit``` value is measured in KB (Kilobytes) per second. Use an online converter to turn that into Mb (Megabits) per second.
-
-**NOTE: The IP address range thing that you see in the command is something that I thought of which may or may not work. Normally, you would specify multiple sources with spaces (I think) instead of giving a range. I would recommend doing a dry-run of the command BEFORE committing. this can be achieved with the** ```--dry-run``` **option**.
+You still will need to attend this code in order for it to finish, mainly during the filesystem check. I will implement a way around that eventually, just know that my main effort is going to be elsewhere in the project. If you find a way around it before I do, please submit it through a pull request. make sure to open up and issue with the finished code (the whole file including the change). I'll check it out and merge code.
